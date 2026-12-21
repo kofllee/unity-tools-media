@@ -136,7 +136,7 @@ function sourceList(i,url){
 
 function trackView(){
 if(!window.counter)return
-ym(counter,'hit',location.href,{title:document.title})
+const key=location.pathname+location.search+location.hash.split('/')[0];if(window.lastView===key)return;window.lastView=key;ym(counter,'hit',location.href,{title:document.title})
 window.observer?.disconnect()
 const end=document.querySelector('.sources')
 if(end){const ob=window.observer=new IntersectionObserver(es=>{if(es[0].isIntersecting){ym(counter,'reachGoal','sources_visible');ob.disconnect()}});ob.observe(end)}
