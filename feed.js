@@ -2,12 +2,12 @@ function feedMarkup(){return '<div class="shelf"><h2>Все публикации
 function mountFeed(){
  const root=document.querySelector('.library')
  if(!root)return
- const labels={scenes:['Level 01','SceneManager','→'],builds:['Release','Build Profiles','✓'],shortcuts:['Shift  +  F8','Shortcuts','↖'],pool:['Get  /  Release','ObjectPool','↻'],hierarchy:['t:Light','Hierarchy','⌕']}
- const palette=['#e2ddfb','#dceafb','#ffdfc9','#ddf4eb','#f9e3ec']
  const visuals=order.filter(i=>articles[i][3]?.length), notes=order.filter(i=>!articles[i][3]?.length);const mixed=Array.from({length:Math.max(visuals.length,notes.length)},(_,i)=>[notes[i],visuals[i]]).flat().filter(i=>i!==undefined);root.innerHTML=mixed.map((i,k)=>{
- const [tag,title,lead,pics]=articles[i],id=ids[i],key=labels[id]||[tag,'Unity 6','✦']
- const visual=pics.length?'<img loading="lazy" src="'+photoPath(pics[0])+'" alt="">':'<div class="print"><em>'+key[1]+'</em><strong>'+key[0]+'</strong><i>'+key[2]+'</i></div>'
- return '<a class="entry" href="#post-'+id+'" style="--paper:'+palette[k%5]+'"><div class="plate">'+visual+'</div><div class="copyline">'+meta(i)+'<h3>'+title+'</h3><p>'+lead+'</p></div>'+arrow+'</a>'
+
+ const [,title,lead]=articles[i],id=ids[i]
+ const src=coverFor(i),kind=src?'with-cover':'shape'
+ const visual='<img loading="lazy" src="'+artFor(i)+'" alt="">'
+ return '<a class="entry '+kind+'" data-index="'+String(k+1).padStart(2,'0')+'" href="#post-'+id+'"><div class="artwork">'+visual+'</div><div class="plate">'+visual+'</div><div class="copyline">'+meta(i)+'<h3>'+title+'</h3><p>'+lead+'</p></div>'+arrow+'</a>'
  }).join('')
  function mode(m){root.className='library '+m;document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m))}
  let saved='tiles'
@@ -16,3 +16,44 @@ function mountFeed(){
  document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{mode(b.dataset.mode);try{localStorage.feedMode=b.dataset.mode}catch{}})
 }
 
+
+
+function coverFor(i){
+ const v=articles[i][12]
+ if(v==='shape')return ''
+ if(v?.startsWith('data:image/webp;base64,'))return v
+ const pic=articles[i][3]?.[Number(v||0)]
+ return pic?photoPath(pic):''
+}
+function featureVisual(){
+ return '<div class="lead-star" aria-hidden="true"><img src="site/form1.webp" alt=""></div>'
+}
+
+
+function artFor(i){
+ const src=coverFor(i)
+ if(src)return src
+ const shapes=['form3.webp','form1.webp','mesh.svg','form2.webp','form0.webp']
+ return 'site/'+shapes[order.filter(n=>!coverFor(n)).indexOf(i)%shapes.length]
+}
+function articleCover(i){
+ const src=artFor(i),photo=articles[i][3]?.find(p=>photoPath(p)===src)
+ const caption=safe(photo?.caption||'')
+ return '<figure class="article-cover '+(coverFor(i)?'with-cover':'shape')+'"><img src="'+src+'" alt="'+caption+'">'+'</figure>'
+}
+function readingMeta(i){
+ const n=articles[i][13],label=n==null?'Просмотры пока недоступны':'Просмотры: '+n
+ const icon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+ return meta(i).replace(/<\/div>$/, '<span class="read-count" title="'+label+'" aria-label="'+label+'">'+icon+(n==null?'—':n.toLocaleString('ru-RU'))+'</span></div>')
+}
+if(location.hostname==='kofllee.github.io')window.addEventListener('DOMContentLoaded',()=>{
+ fetch('./views.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(data=>{
+ for(const [i,id] of ids.entries())if(Number.isSafeInteger(data[id]))articles[i][13]=data[id]
+ const i=ids.indexOf(location.hash.slice(6).split('/')[0])
+ const el=document.querySelector('article .read-count')
+ if(el&&i>=0&&Number.isSafeInteger(data[ids[i]])){
+ el.lastChild.textContent=data[ids[i]].toLocaleString('ru-RU')
+ el.title='Просмотры: '+data[ids[i]];el.setAttribute('aria-label',el.title)
+ }
+ }).catch(()=>{})
+})

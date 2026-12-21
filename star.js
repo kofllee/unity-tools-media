@@ -109,10 +109,10 @@ frame=0
 if(!host.isConnected)return
 const k=motion.matches?1:.095
 x+=(tx-x)*k;y+=(ty-y)*k;w+=(tw-w)*k
-host.style.setProperty('--dx',x*10+'px')
-host.style.setProperty('--dy',y*8+'px')
-host.style.setProperty('--wire',w)
-if(draw){draw(x,y,w);host.classList.add('ready')}
+host.style.setProperty('--dx','0px')
+host.style.setProperty('--dy','0px')
+host.style.setProperty('--wire',0)
+if(draw){draw(x*.25,y*.25,w*.14);host.classList.add('ready')}
 if(Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(w-tw)>.002)schedule()
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(update)}
