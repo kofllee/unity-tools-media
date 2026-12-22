@@ -483,3 +483,12 @@ article .lead + .meta svg{width:14px}
 .lead-star.ready canvas{display:block}
 .lead-star.ready img{display:none}
 .lead-star{grid-template:100% / 100%}
+
+.tiles .entry .meta>.read-count{display:inline-flex;color:#686974;font-variant-numeric:tabular-nums}
+.tiles .read-count svg{width:16px;height:16px}
+.rows .entry .read-count{display:none}
+@media(max-width:1080px){
+ .tiles .entry .meta,.tiles .entry .meta .time{font-size:12px;gap:6px}
+ .tiles .entry .meta{flex-wrap:wrap}
+ .tiles .entry .meta::after{font-size:12px}
+}
