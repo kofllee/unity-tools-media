@@ -34,14 +34,14 @@ out vec2 uv;
 uniform vec2 tilt;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 turn(vec3 v){
- v.xy=rot(-.19)*v.xy;
- v.xz=rot(-tilt.x*.24)*v.xz;
- v.yz=rot(-tilt.y*.21)*v.yz;
+ v.xy=rot(.18+tilt.x*.13)*v.xy;
+ v.xz=rot(-tilt.x*.46)*v.xz;
+ v.yz=rot(-tilt.y*.42)*v.yz;
  return v;
 }
 void main(){
  N=turn(n);uv=grid;
- gl_Position=vec4(turn(p)*vec3(.94,-.94,-.6),1.);
+ vec3 pos=turn(p); gl_Position=vec4(pos*vec3(.92,-.92,-.6),1.-.18*pos.z);
 }`)
 shader(gl.FRAGMENT_SHADER,`#version 300 es
 precision highp float;
@@ -61,7 +61,7 @@ void main(){
  silver=mix(silver,vec3(255,99,22),smoothstep(.0,.13,.28-abs(a+.72+c*.23))*smoothstep(-.15,.35,-b+.2));
  float s=abs(a-.44*b+.18*c);
  silver+=165.*(1.-smoothstep(.07,.09,abs(t+.43)))+120.*(1.-smoothstep(.04,.065,abs(s-.74)))+85.*exp(-38.*(t-.45)*(t-.45))-35.*pow(1.-abs(v.z),2.);
- vec2 d=abs(fract(uv-.5)-.5)/max(fwidth(uv),vec2(.001));
+ float l=dot(silver,vec3(.3,.55,.15));silver=mix(vec3(157,21,1),vec3(255,88,3),smoothstep(5.,144.,l))+vec3(25,110,65)*smoothstep(145.,270.,l)+vec3(0,65,185)*smoothstep(244.,360.,l);vec2 d=abs(fract(uv-.5)-.5)/max(fwidth(uv),vec2(.001));
  float line=1.-smoothstep(.28,1.12,min(d.x,d.y));
  vec3 mesh=mix(vec3(.91,.93,1.),vec3(.20,.24,.56),line*.84);
  color=vec4(mix(clamp(silver/255.,0.,1.),mesh,wire),1.);
@@ -99,37 +99,52 @@ gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
 }
 
 function animateStar(host){
-const canvas=host.querySelector('canvas'),region=host.closest('.feature')
-let draw
-try{draw=buildStar(canvas)}catch(error){console.warn(error)}
-const motion=matchMedia('(prefers-reduced-motion: reduce)')
-let x=0,y=0,w=0,tx=0,ty=0,tw=0,frame=0
-function update(){
-frame=0
-if(!host.isConnected)return
-const k=motion.matches?1:.095
-x+=(tx-x)*k;y+=(ty-y)*k;w+=(tw-w)*k
-host.style.setProperty('--dx','0px')
-host.style.setProperty('--dy','0px')
-host.style.setProperty('--wire',0)
-if(draw){draw(x*.25,y*.25,w*.14);host.classList.add('ready')}
-if(Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(w-tw)>.002)schedule()
-}
-function schedule(){if(!frame)frame=requestAnimationFrame(update)}
-function reset(){tx=ty=tw=0;schedule()}
-region.onpointermove=e=>{
-if(motion.matches||e.pointerType==='touch')return
-let box=host.getBoundingClientRect()
-tx=Math.max(-1,Math.min(1,2*(e.clientX-box.left)/box.width-1))
-ty=Math.max(-1,Math.min(1,2*(e.clientY-box.top)/box.height-1))
-tw=Math.min(1,Math.max(0,(.83-Math.hypot(tx,ty))*2.1))
-schedule()
-}
-region.onpointerleave=reset
-motion.addEventListener('change',reset)
-const observer=new ResizeObserver(schedule)
-observer.observe(host)
-canvas.onwebglcontextlost=()=>{draw=null;host.classList.remove('ready')}
-update()
-return ()=>{observer.disconnect();motion.removeEventListener('change',reset);cancelAnimationFrame(frame)}
+ const canvas=host.querySelector('canvas'),region=host.closest('.feature')
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let draw,x=0,y=0,tx=0,ty=0,frame=0,last=0
+ function init(){
+   try{draw=buildStar(canvas)}catch{draw=null}
+   host.classList.toggle('ready',!!draw)
+   schedule()
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(update)}
+ function update(now){
+   frame=0
+   if(!host.isConnected)return
+   const k=motion.matches?1:1-Math.exp(-Math.min(40,last?now-last:16)/100)
+   last=now
+   x+=(tx-x)*k;y+=(ty-y)*k
+   const moving=Math.abs(tx-x)+Math.abs(ty-y)>.001
+   if(!moving){x=tx;y=ty;last=0}
+   const pose='translate3d('+x*16+'px,'+y*13+'px,0)'
+   host.style.setProperty('--pose',draw?pose:pose+' rotateY('+x*24+'deg) rotateX('+(-y*22)+'deg) rotate('+x*6+'deg)')
+   if(draw)draw(x,y,0)
+   if(moving)schedule()
+ }
+ function reset(){tx=ty=0;schedule()}
+ function move(e){
+   if(motion.matches||e.pointerType==='touch')return
+   const r=host.getBoundingClientRect(),clamp=v=>Math.max(-1,Math.min(1,v))
+   tx=clamp((e.clientX-r.left-r.width/2)/(r.height*.62))
+   ty=clamp(2*(e.clientY-r.top)/r.height-1)
+   schedule()
+ }
+ region.addEventListener('pointermove',move)
+ region.addEventListener('pointerleave',reset)
+ window.addEventListener('blur',reset)
+ motion.addEventListener('change',reset)
+ const observer=new ResizeObserver(schedule)
+ observer.observe(host)
+ canvas.onwebglcontextlost=e=>{e.preventDefault();draw=null;host.classList.remove('ready');schedule()}
+ canvas.onwebglcontextrestored=init
+ init()
+ return ()=>{
+   region.removeEventListener('pointermove',move)
+   region.removeEventListener('pointerleave',reset)
+   window.removeEventListener('blur',reset)
+   motion.removeEventListener('change',reset)
+   observer.disconnect();cancelAnimationFrame(frame)
+   canvas.onwebglcontextlost=canvas.onwebglcontextrestored=null
+   if(draw)canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+ }
 }

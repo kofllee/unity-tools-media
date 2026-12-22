@@ -476,3 +476,10 @@ article .lead + .meta .time{border:0;padding:0}
 article .lead + .meta svg{width:14px}
 .read-count{gap:3px}
 }
+
+.lead-star{display:grid;place-items:center;perspective:950px}
+.lead-star canvas,.lead-star img{grid-area:1/1;min-width:0;min-height:0;transform:var(--pose,none)}
+.lead-star canvas{height:100%;width:auto;aspect-ratio:1;display:none;filter:drop-shadow(0 14px 14px #a34c2720)}
+.lead-star.ready canvas{display:block}
+.lead-star.ready img{display:none}
+.lead-star{grid-template:100% / 100%}

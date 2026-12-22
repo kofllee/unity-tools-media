@@ -26,7 +26,7 @@ function coverFor(i){
  return pic?photoPath(pic):''
 }
 function featureVisual(){
- return '<div class="lead-star" aria-hidden="true"><img src="site/form1.webp" alt=""></div>'
+ return '<div class="lead-star" aria-hidden="true"><img src="site/form1.webp" alt=""><canvas></canvas></div>'
 }
 
 

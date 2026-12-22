@@ -66,7 +66,7 @@ main.innerHTML=topic?'<a class="back" href="#">← Все статьи</a><h2>'+
 if($('article'))stopContents=mountContents(hash)
 
 if($('.library'))mountFeed()
-if($('.sculpture'))stopStar=animateStar($('.sculpture'))
+if($('.lead-star'))stopStar=animateStar($('.lead-star'))
 trackView();if(!jumpToSection())scrollTo(0,0)
 }
 
