@@ -486,7 +486,10 @@ article .lead + .meta svg{width:14px}
 
 .tiles .entry .meta>.read-count{display:inline-flex;color:#686974;font-variant-numeric:tabular-nums}
 .tiles .read-count svg{width:16px;height:16px}
-.rows .entry .read-count{display:none}
+.rows .entry .meta>.read-count{display:inline-flex;color:#686974;font-variant-numeric:tabular-nums}
+.rows .read-count svg{width:16px;height:16px}
+.rows .entry .meta{flex-wrap:wrap}
+@media(max-width:680px){.rows .entry .meta,.rows .entry .meta .time{font-size:11px;gap:6px}.rows .entry .meta svg{width:14px;height:14px}}
 @media(max-width:1080px){
  .tiles .entry .meta,.tiles .entry .meta .time{font-size:12px;gap:6px}
  .tiles .entry .meta{flex-wrap:wrap}
